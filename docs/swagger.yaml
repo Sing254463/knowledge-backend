@@ -1,0 +1,498 @@
+basePath: /api/v1
+definitions:
+  models.KnowledgeBase:
+    properties:
+      category_id:
+        type: integer
+      category_name:
+        description: Join field
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: integer
+      id:
+        type: integer
+      is_active:
+        type: boolean
+      priority:
+        type: string
+      problem:
+        type: string
+      problem_images:
+        description: Relations - จะ populate ตอน query (เพิ่มเข้าไป)
+        items:
+          $ref: '#/definitions/models.KnowledgeImage'
+        type: array
+      solution:
+        type: string
+      solution_images:
+        items:
+          $ref: '#/definitions/models.KnowledgeImage'
+        type: array
+      tags:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+      view_count:
+        type: integer
+    type: object
+  models.KnowledgeImage:
+    properties:
+      display_order:
+        type: integer
+      filename:
+        type: string
+      id:
+        type: integer
+      image_type:
+        description: '"problem" หรือ "solution"'
+        type: string
+      knowledge_base_id:
+        type: integer
+      upload_date:
+        type: string
+    type: object
+  models.UserLogin:
+    properties:
+      email:
+        description: อีเมล (จำเป็นต้องมี และเป็นรูปแบบอีเมล)
+        type: string
+      password:
+        description: รหัสผ่าน (จำเป็นต้องมี)
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  models.UserRegister:
+    properties:
+      email:
+        description: อีเมล (จำเป็น, รูปแบบอีเมล)
+        type: string
+      password:
+        description: รหัสผ่าน (จำเป็น, ขั้นต่ำ 6 ตัวอักษร)
+        minLength: 6
+        type: string
+      username:
+        description: ชื่อผู้ใช้ (จำเป็น, 3-20 ตัวอักษร)
+        maxLength: 20
+        minLength: 3
+        type: string
+    required:
+    - email
+    - password
+    - username
+    type: object
+  utils.Response:
+    properties:
+      data:
+        description: ข้อมูล (จะแสดงเมื่อสำเร็จ)
+      error:
+        description: ข้อผิดพลาด (จะแสดงเมื่อมีข้อผิดพลาด)
+        type: string
+      message:
+        description: ข้อความอธิบาย
+        type: string
+      status:
+        description: สถานะความสำเร็จ (true/false)
+        type: boolean
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@example.com
+    name: API Support
+  description: A complete Go template API with authentication and user management
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: GoTemplate API
+  version: 1.0.0
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Login with email and password
+      parameters:
+      - description: User login data
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/models.UserLogin'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: Login user
+      tags:
+      - auth
+  /auth/profile:
+    get:
+      consumes:
+      - application/json
+      description: Get current user profile
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      security:
+      - ApiKeyAuth: []
+      summary: Get user profile
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Register a new user with username, email and password
+      parameters:
+      - description: User registration data
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/models.UserRegister'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: Register a new user
+      tags:
+      - auth
+  /knowledge:
+    get:
+      consumes:
+      - application/json
+      description: ดึงข้อมูล Knowledge Base ทั้งหมดที่ active พร้อมข้อมูลพื้นฐาน (ไม่รวมรูปภาพ)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: ดึงข้อมูลสำเร็จ
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/models.KnowledgeBase'
+                  type: array
+              type: object
+        "401":
+          description: ไม่ได้รับอนุญาต
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: เกิดข้อผิดพลาดในระบบ
+          schema:
+            $ref: '#/definitions/utils.Response'
+      security:
+      - ApiKeyAuth: []
+      summary: ดึงรายการ Knowledge Base ทั้งหมด
+      tags:
+      - Knowledge
+    post:
+      consumes:
+      - multipart/form-data
+      description: สร้างความรู้ใหม่พร้อมอัปโหลดรูปภาพปัญหาและรูปภาพวิธีแก้ไข
+      parameters:
+      - description: ชื่อปัญหา
+        example: '"ปัญหาระบบล่ม"'
+        in: formData
+        name: title
+        required: true
+        type: string
+      - description: รายละเอียดปัญหา
+        example: '"ระบบล่มเมื่อมีผู้ใช้เยอะ"'
+        in: formData
+        name: problem
+        required: true
+        type: string
+      - description: วิธีแก้ไขปัญหา
+        example: '"เพิ่ม RAM และ optimize database"'
+        in: formData
+        name: solution
+        required: true
+        type: string
+      - description: รหัสหมวดหมู่
+        example: 1
+        in: formData
+        name: category_id
+        required: true
+        type: integer
+      - description: ระดับความสำคัญ
+        enum:
+        - low
+        - medium
+        - high
+        - urgent
+        example: '"high"'
+        in: formData
+        name: priority
+        required: true
+        type: string
+      - description: แท็ก (คั่นด้วยจุลภาค)
+        example: '"server,database,performance"'
+        in: formData
+        name: tags
+        type: string
+      - collectionFormat: csv
+        description: รูปภาพปัญหา (สูงสุด 5 ไฟล์, แต่ละไฟล์ไม่เกิน 5MB)
+        in: formData
+        items:
+          type: file
+        name: problem_images
+        type: array
+      - collectionFormat: csv
+        description: รูปภาพวิธีแก้ไข (สูงสุด 5 ไฟล์, แต่ละไฟล์ไม่เกิน 5MB)
+        in: formData
+        items:
+          type: file
+        name: solution_images
+        type: array
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: สร้าง Knowledge สำเร็จ
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.Response'
+            - properties:
+                data:
+                  properties:
+                    knowledge_id:
+                      type: integer
+                  type: object
+              type: object
+        "400":
+          description: ข้อมูลไม่ถูกต้อง
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "401":
+          description: ไม่ได้รับอนุญาต
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: เกิดข้อผิดพลาดในระบบ
+          schema:
+            $ref: '#/definitions/utils.Response'
+      security:
+      - ApiKeyAuth: []
+      summary: สร้าง Knowledge Base ใหม่
+      tags:
+      - Knowledge
+  /knowledge/{id}:
+    get:
+      consumes:
+      - application/json
+      description: ดึงข้อมูล Knowledge Base รายการเดียวตาม ID พร้อมรูปภาพปัญหาและวิธีแก้ไข
+      parameters:
+      - description: ID ของ Knowledge Base
+        example: 1
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: ดึงข้อมูลสำเร็จ
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.KnowledgeBase'
+              type: object
+        "400":
+          description: ID ไม่ถูกต้อง
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "401":
+          description: ไม่ได้รับอนุญาต
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "404":
+          description: ไม่พบ Knowledge Base ที่ระบุ
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: เกิดข้อผิดพลาดในระบบ
+          schema:
+            $ref: '#/definitions/utils.Response'
+      security:
+      - ApiKeyAuth: []
+      summary: ดึงข้อมูล Knowledge Base ตาม ID
+      tags:
+      - Knowledge
+  /users:
+    get:
+      consumes:
+      - application/json
+      description: Get all users (Admin only)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      security:
+      - ApiKeyAuth: []
+      summary: Get all users
+      tags:
+      - users
+  /users/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete user by ID (Admin only)
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      security:
+      - ApiKeyAuth: []
+      summary: Delete user
+      tags:
+      - users
+    get:
+      consumes:
+      - application/json
+      description: Get user by ID (Admin only)
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/utils.Response'
+      security:
+      - ApiKeyAuth: []
+      summary: Get user by ID
+      tags:
+      - users
+securityDefinitions:
+  ApiKeyAuth:
+    description: 'Enter: Bearer {token}'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
